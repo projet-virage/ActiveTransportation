@@ -47,3 +47,49 @@
 **Caveats:**
 - Both restored cells have **no outputs**. The committed outputs came from an older Optuna run (best MSE 0.00879), and the user's latest outputs (best MSE 0.00874) could not be recovered. Re-run both cells to regenerate them.
 - The cleanup of `objective()` was rebuilt from the user's description. If other lines had also been removed, they need to be removed again.
+
+### New notebook: `SocialInteraction_Relocation_Scenarios_10_20_and_30%_SyntheticPop.ipynb`
+
+**What:** A copy of `SocialInteraction_Relocation_Scenarios_10_20_and_30%.ipynb` that uses the synthetic population from `VIRAGE_proto_ActiveTransportation_repast` (run `100_20261127T122358`, in `data/synthetic_population/`) instead of agents created in the notebook. Calibration is done on this population. The original notebook is unchanged.
+
+**Data added to `data/synthetic_population/`** (copied from `VIRAGE_proto_ActiveTransportation_repast/data/`):
+- `stops.txt` (GTFS): gives transit stop density that matches the synthetic values exactly.
+- `snap_nodes_allmodes.*`: network nodes reachable by all four modes, used to snap new homes and jobs.
+- `AOI_DA_data_w_resid.*`: DA residential areas and population (`COL3`), used to draw new homes.
+
+**Agents (cells 5, 13, 14, 16):**
+- The agents are loaded from `agents100_*.shp` and `agent2workplace100_*_soc.csv`. These provide attributes, home and job, network nodes, travel times (minutes), `pop_density`, `closest_bikelane` and `stop_density`.
+- `create_agents()` and the init-time routing / density steps are replaced by `load_agents()`.
+- `n_rep = 100`, the synthetic factor.
+- **Gender is flipped** (`1 - gender`). The synthetic files code 1 = male, but the model uses 1 = female.
+- `educ` 0/1/2/3 maps to no certificate / high school / below bachelor / bachelor+.
+- Peers come from `socnet100_*.csv`, which is directed with 5–10 links per agent. It replaces `initialize_social_network()`.
+- Transit time is now a single fastest path on `Edges_transit.shp`, the combined walk + transit network. This is the same as the synthetic `bus_time`, and it replaces the three STM legs.
+- `Residential_MTM.shp`, `workplaces.shp` and `STM_MTM.shp` are no longer used.
+
+**Calibration (cells 18–21):**
+- The objective and the Optuna search space are unchanged. Targets are still the census DA mode shares.
+- Observed DA counts are now the census shares times the number of agents in the DA, so observed and simulated totals are both 13,425.
+- A new printout lists the parameters within 2% of a search bound.
+- Results are saved to `Betas_HighComplexity_SynthPop.npy` and `DA_calibration_results_SynthPop.csv`, so the original results are not overwritten.
+
+**Relocation (cells 23, 25), aligned with the repast ABM (`abm_ta_soc.py`, branch `wsl_main`):**
+- At each step, two independent random subsets are drawn: agents who move home (`relocation_fraction` = 10/20/30%; 30% in the standalone cell) and agents who look for a new job (`change_job_rate` = 5%).
+- **Home move:** the number of new homes per DA is a multinomial draw weighted by `COL3`. Each new home is a random point in the DA's residential area. The agent's DA, home node and bike-lane distance are updated. Population density and stop density are recomputed for movers only.
+- **Job change:** the agent draws a random job among all synthetic workplaces. It takes the job only if a car path exists and the new car time is ≤ its current car time. Otherwise it keeps its job. As in repast, an agent who also moved in the same step is compared with its car time from before the move.
+- Travel times are recomputed for agents who moved or actually changed job.
+- Differences from repast:
+  - New locations snap to `snap_nodes_allmodes`, not `snap_nodes`.
+  - Stop density is also updated for movers, because this model uses it.
+
+**How it was checked:** A shortened copy of the notebook was run (3 Optuna trials, 10% scenario only, 2 steps).
+- All 13,425 agents load, and every one has peers.
+- Recomputed car / walk / transit / bike times match the synthetic files to within rounding for 50 sampled agents.
+- Every accepted job change kept the car time equal or shorter, and agents who rejected the job kept their old one.
+- All new homes lie inside their DA's residential area, and all relocated agents have finite travel times.
+
+The full notebook (100 trials, all scenarios) has not been run yet.
+
+**Caveats:**
+- The Optuna bounds were tuned on the old population. β1 already reached its bound in the short test, so some ranges may need widening.
+- In the short tests, the simulated bike share (0.3–1.1%) was below the observed one (3.0%).
