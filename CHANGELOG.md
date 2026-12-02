@@ -1,5 +1,41 @@
 # Changelog
 
+## 2026-12-02
+
+### `SocialInteraction_Relocation_Scenarios_10_20_and_30%_SyntheticPop.ipynb`: faster, better-identified calibration
+
+**Setup (cells 2, 3):** adds `!pip install cmaes` (needed by Optuna's CMA-ES sampler) and `import scipy.sparse as sp`.
+
+**New cell 20, "Calibration parameters and fast (vectorized) objective":**
+- **Search space is now defined once** in `PARAM_BOUNDS`, not as hard-coded `trial.suggest_float` ranges:
+  - Walk is the reference alternative. Its socio-demographic coefficients β26–β31 are **pinned to 0** (`PINNED`), because they are not identified otherwise. 29 parameters are left free.
+  - Sign constraints: travel times (β1, β8, β16, β25) and bike-lane distance (β24) take values in [-1.5, 0]. Transit stop density for transit (β15) and `γ_bike` take values in [0, 1.5].
+  - ASCs take values in [-5, 5], and all other betas in [-1, 1].
+  - The old narrow ranges around the previous solution are removed.
+- `params_to_betas()` turns an Optuna parameter dict into the 35-value betas array, with the pinned values filled in. The array keeps the same order as `PersonAgent.compute_mode_choice`.
+- `build_calibration_arrays()` computes once all the inputs the calibration needs:
+  - standardized attributes and mode availability;
+  - a sparse, row-normalized peer matrix;
+  - the DA rows and observed counts, using the same skipping rules as `calibration_error`;
+  - a fixed set of random draws (`seed=42`). These are common random numbers, so the objective is deterministic.
+- `simulate_choices()` and `fast_calibration_error()` are vectorized NumPy versions of `reset_trial_state()` + 5 × `model_step()` + `calibration_error()`. They use the same 0.2 local + 0.8 global share error.
+
+**Cell 21, Optuna:**
+- `objective()` uses `PARAM_BOUNDS` and `fast_calibration_error` instead of `calibration_error` on the Mesa model.
+- The sampler is `CmaEsSampler(seed=42, n_startup_trials=50)` instead of `TPESampler(seed=42)`.
+- `N_TRIALS = 10000` (was 100), with `n_jobs=1` (was 4). The study is kept in memory.
+- A callback prints the best objective every 50 trials. Optuna logging is set to WARNING.
+
+**Cells 22, 23, results:**
+- `optimized_betas = params_to_betas(best_params)` replaces the 35-line manual array.
+- The final `calibration_error(..., save_results=True)` on the Mesa model is kept. A new line also prints the deterministic objective for comparison.
+- The coefficient tables read from `all_params = {**best_params, **PINNED}`, so the walk row shows the pinned zeros.
+
+**Status / caveats:**
+- Cells 20 and 21 **have not been run** and have no outputs.
+- The outputs still shown in cells 22–27 (best MSE 0.00907, β15 at its bound, non-zero walk coefficients, relocation scenarios) come from the **earlier** TPE / 100-trial run. They are stale. Re-run from cell 20 down, which also regenerates `Betas_HighComplexity_SynthPop.npy` for the scenarios.
+- Nobody has checked yet that `fast_calibration_error` gives the same result as `calibration_error` (up to random draws). Compare them on the same betas after the first run.
+
 ## 2026-12-01
 
 ### `SocialInteraction_Relocation_Scenarios_10_20_and_30%.ipynb`: optimized-coefficient display
