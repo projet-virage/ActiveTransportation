@@ -2,6 +2,35 @@
 
 ## 2026-12-07
 
+### `Cross_platform_comparison.md`: Mesa vs. repast4py review updated
+
+Branch: `update-cross-platform-comparison`. Documentation only, no code changed.
+
+**Reviewed:**
+- Mesa: the three original notebooks `Configuration1_SocioEconomic.ipynb`, `Configuration2_EnvBuilt.ipynb` and `Configuration3_SocialInteraction.ipynb` (saved outputs of 2026-12-02). They replace `SocialInteractionGraph_MostEfficientVersion.ipynb` as the Mesa side of the comparison. The `_SyntheticPop` copies are not compared.
+- repast4py notebooks: `GeneratePop.ipynb` / `ComputeUtilityFunctions.ipynb`, branch `main` (`f76611d`, stop density fix merged).
+- repast4py ABM: `abm_ta.py`, `abm_ta_env2.py` and `abm_ta_soc.py` (WSL, branch `wsl_main`, `efc1dd7`). Run with `abm_ta_navid.yaml` (5 ticks, 10% home moves and 5% job changes per tick); results in `output/abm_ta/navid_*.csv` (re-run 2026-12-07 14:15–14:29). This version keeps movers on the island residential DAs in `abm_ta.py`, and always accepts a job change (any synthetic workplace) in all three scripts.
+
+**Changes to the document:**
+- A table maps each configuration to its Mesa notebook, its repast script and its `.pt` coefficients.
+- New section "What changed since the 2026-11-12 review".
+- Population, travel time / environment and social network tables rewritten for the original notebooks, which build their own population.
+- Utility, calibration, choice rule and scenario tables updated. New table of calibration targets and fits.
+- New table of scenario results for both platforms: Mesa from the notebooks' saved outputs, repast from the `navid` runs.
+- Issues list updated: fixed issues removed (Mesa argmax, re-standardization, walk coefficients; repast NaN times, `ratio_bike`, outdated dataset, unmerged branches) and new ones added.
+
+**Checked:**
+- The network and bike-lane files have the same MD5 on both platforms.
+- Mesa's allocation of education and commute classes, and its calibration targets, recomputed from `Census2021_EducationIncluded.csv`.
+- repast initial modes and travel times (`agent2workplace*.csv`), and movers' travel times in the `navid` agent logs.
+
+**New issues found:**
+- Mesa: with about 4 agents per DA, the `floor()` allocation gives 54% of agents no diploma (census 15%) and 84% a commute under 30 min (census 55%). The rounded targets lower bike to 1.3% (census 2.8%).
+- Mesa: after relocation, transit share falls by 7–9 pp and walk share rises by 5–15 pp in all three configurations. repast stays within noise. The cause is not established.
+- Mesa: in Config3, the step-1 range for β24 (distance to bike lane) is positive.
+- repast: with the latest scripts, shares at tick 5 move by at most 1.7 pp (car −0.4 to −1.2 pp, transit +0.2 to +1.7 pp), although median car time rises from 11.2 to 12.4 min.
+- Removed from the issues list, now fixed in repast: the `abm_ta.py` DA layer (off-island homes), the stale car time in the job-change test, the uncommitted run settings.
+
 ### Config3 synthetic-population notebook: coefficient tables and mode-share chart re-applied
 
 Branch: `synthpop-coef-tables`. A save from the editor on 2026-12-07 overwrote the 2026-12-04 edits to `Configuration3_SocialInteraction_SyntheticPop.ipynb` (entry below). They have been put back in cell 19 (Optuna coefficient tables) and cell 23 (`variable` column + `plot_mode_shares()`), with the same code as Config1/2. The user's newer changes are kept: the run outputs, and the plots moved out of cell 25 into a new cell 26. Cells 19 and 23 still show outputs from the old code until they are re-run.
