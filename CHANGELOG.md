@@ -1,4 +1,103 @@
-# Changelog
+# Claude's Changelog
+
+## 2026-12-07
+
+### Config3 synthetic-population notebook: coefficient tables and mode-share chart re-applied
+
+Branch: `synthpop-coef-tables`. A save from the editor on 2026-12-07 overwrote the 2026-12-04 edits to `Configuration3_SocialInteraction_SyntheticPop.ipynb` (entry below). They have been put back in cell 19 (Optuna coefficient tables) and cell 23 (`variable` column + `plot_mode_shares()`), with the same code as Config1/2. The user's newer changes are kept: the run outputs, and the plots moved out of cell 25 into a new cell 26. Cells 19 and 23 still show outputs from the old code until they are re-run.
+
+## 2026-12-04
+
+### Synthetic-population notebooks: coefficient tables and mode-share chart
+
+Branch: `synthpop-coef-tables`. Notebooks: `Configuration1_SocioEconomic_SyntheticPop.ipynb`, `Configuration2_EnvBuilt_SyntheticPop.ipynb`, `Configuration3_SocialInteraction_SyntheticPop.ipynb`. Outputs were not re-run.
+
+- **Optuna coefficients cell** (the one that loads the saved `.npy`): the long list of names is gone. The coefficients now print as one table with modes as rows and variables as columns, like `SocialInteraction_Relocation_Scenarios_10_20_and_30%_SyntheticPop.ipynb`. A blank cell means the variable is not in that mode's utility. Walk is the reference, so it has no ASC. New helpers: `COEF_LAYOUT` gives the (mode, variable) of each array position, and `coef_table(betas, layout)` builds the table. Config3 prints both calibration steps (`COEF_LAYOUT_1`, and `COEF_LAYOUT_2` = step 1 + `peer_bike`). Before, it printed only step 2.
+- **Optuna vs CMA-ES comparison cell:**
+  - The coefficient table has a new `variable` column after the β name (e.g. `β2` → `age_auto`). The names come from `UTILITY_TERMS`, through `SHORT_NAMES`.
+  - New `plot_mode_shares()`: a grouped bar chart of the global modal shares (%) for census, Optuna TPE and CMA-ES. `compare()` calls it, so Config3 draws one chart per calibration step.
+
+### New notebooks: synthetic-population copies of the three Configuration notebooks
+
+Branch: `synthpop-configurations`.
+
+**What:** Three new notebooks run each configuration on the synthetic population from `VIRAGE_proto_ActiveTransportation_repast` (run `100_20261127T122358`, in `data/synthetic_population/`). They no longer create agents inside the notebook. The original notebooks are unchanged.
+
+| New notebook | Copy of | Agent attribute file |
+|---|---|---|
+| `Configuration1_SocioEconomic_SyntheticPop.ipynb` | `Configuration1_SocioEconomic.ipynb` | `agent2workplace100_*_smpl.csv` |
+| `Configuration2_EnvBuilt_SyntheticPop.ipynb` | `Configuration2_EnvBuilt.ipynb` | `agent2workplace100_*_env.csv` |
+| `Configuration3_SocialInteraction_SyntheticPop.ipynb` | `Configuration3_SocialInteraction.ipynb` | `agent2workplace100_*_soc.csv` |
+
+The `_smpl`, `_env` and `_soc` files hold the same agents, attributes, nodes and travel times. Only the repast-simulated `mode` column differs, and it is not used here. Most of the code is reused from `SocialInteraction_Relocation_Scenarios_10_20_and_30%_SyntheticPop.ipynb`.
+
+**Decisions taken with the user:**
+- Calibration keeps **each notebook's own Optuna setup** (TPE, search ranges, number of trials, Config3's two-step calibration). Its coefficients are the ones used by the relocation scenario.
+- A separate **CMA-ES section** recalibrates the same model for comparison only (see below).
+- Relocation keeps **each notebook's original rule**, not the repast one.
+- Config3 takes its peers from the synthetic social network (`socnet100_*.csv`). The Gower-based `initialize_social_network()` is no longer used.
+
+**Changed cells** (numbers refer to the original notebooks). The copies have 5 extra cells: the intro at position 1, and the 4 CMA-ES cells after cell 20. All other cells are byte-identical to the originals, and all outputs are cleared.
+- **Cell 0 + new intro cell:** the Colab badge points to the new file. A new markdown cell describes:
+  - the data, the gender flip, the education mapping and transit time;
+  - peers (Config3);
+  - the CMA-ES section and the relocation rule.
+- **Cells 1, 2:** add `!pip install cmaes` (needed by Optuna's CMA-ES sampler) and `import scipy.sparse as sp`.
+- **Cell 5 (data):**
+  - Synthetic loading code: `synth_path` / `SYNTHPOP_FOLDER`, `SYNTH_FACTOR = 100`, agents and `snap_nodes`.
+  - The agents' `ctime` (commute time category, from `agent2workplace100_*.csv`).
+  - `stops` and `Bikelanes` (Configs 2 and 3), and `socnet` (Config3).
+  - `Residential_MTM.shp` and `workplaces.shp` are still loaded, but only as candidate new homes and jobs for the relocation. `STM_MTM.shp` and `Gender.csv` are no longer loaded.
+- **Cell 13 (`TransportModel`):**
+  - `load_agents` gives each agent:
+    - gender flipped to 1 = female, and `educ` 0–3 mapped to the 4 education categories;
+    - the synthetic network nodes and travel times (minutes);
+    - `res_id = None`;
+    - `commute_distance` from `ctime`, using the categories of the original agent creation: <30 min → 4 km, 30–45 → 8 km, 45–60 → 13 km, >60 → 18 km.
+  - The residential lookup (`res_lookup`) and workplace KD-tree are kept, as in the original. Their network nodes are snapped to `snap_nodes_allmodes` (nodes reachable by all modes, as the synthetic homes and jobs), not to the nearest walk node.
+  - `compute_all_travel_times` computes transit as a single fastest path on `Edges_transit` (walk + transit), not the three STM legs.
+  - Removed: `create_agents`, the agent activation loop and the STM node lookups.
+  - Each notebook keeps its own `compute_mode_shares`, `reset_trial_state` and `model_step`. Config3 also keeps `fast_peer_share` and `model_step(calibration_step)`.
+  - Config1 has no bike lane, density or stop code. Configs 2 and 3 load `pop_density`, `closest_bikelane` and `stop_density` from the synthetic file.
+- **Cell 14 (`PersonAgent`):**
+  - Each notebook's own `compute_mode_choice` is kept (22 / 28 / 28+29 betas). Only change: transit time is standardized from `time_transit`, not from the sum of the three legs.
+  - `workplaces_within_radius`, `assign_home_node` (with the bike-lane distance in Configs 2 and 3) and `assign_workplace_node` are kept from the original, minus the STM stop nodes. `step` is removed.
+- **Cells 15, 16:** each agent represents 100 people. The constructor uses the synthetic inputs.
+- **Cell 18 (`calibration_error`):** observed DA counts = census shares × number of agents in the DA, as in the SynthPop notebook. Results go to `DA_calibration_results_SynthPop.csv`.
+- **Cells 19, 20, 22:** coefficient files get a `_SynthPop` suffix: `Betas_LowComplexity_SynthPop.npy`, `Betas_MediumComplexity_SynthPop.npy`, `Betas_HighComplexity_calibration_step_{1,2}_SynthPop.npy`. No other change.
+  - The scenario cell (22) is **identical to the original** apart from these file names, including `relocate_agents` (original rule).
+  - The original rule moves a home to the centroid of a random residential polygon and draws a random workplace within the commute distance. Configs 2 and 3 then recompute population density for all agents and stop density for the relocated ones.
+  - As in the original, a relocated agent keeps its DA (`DA_ID` is not updated).
+- **New CMA-ES section** (markdown + 3 code cells after cell 20), adapted from the SynthPop notebook:
+  - **Definitions:**
+    - `UTILITY_TERMS` lists the coefficients of each mode, in the order of the notebook's betas array.
+    - `PARAM_BOUNDS` (`_1` / `_2` for Config3) holds wide, sign-constrained bounds. Travel times and bike-lane distance are in [-1.5, 0]; transit stop density for transit and `γ_bike` are in [0, 1.5]; ASCs are in [-5, 5]; everything else is in [-1, 1]. No coefficient is pinned: walk only has its time term in these configurations.
+    - `build_calibration_arrays` precomputes the inputs, with common random numbers (`seed=42`).
+    - `simulate_choices` and `fast_calibration_error` are vectorized versions of `reset_trial_state` + `model_step` + `calibration_error`.
+    - Configs 1 and 2 run 1 model step. Config3 runs 1 step for calibration step 1, and 12 steps for step 2, with the peers' bike share from the previous step.
+  - **Run:** `CmaEsSampler(seed=42, n_startup_trials=50)` with `N_TRIALS_CMA = 10000` (twice for Config3). Saves `Betas_*_SynthPop_CMAES.npy`.
+  - **Comparison:** loads the Optuna `_SynthPop.npy` coefficients and prints side by side:
+    - both coefficient sets, with the CMA-ES bounds and a flag for Optuna values outside them or CMA-ES values within 2% of a bound;
+    - the fast objective of both sets;
+    - the Mesa `calibration_error`, averaged over 5 seeds (`save_results=False`, so the CSV is not overwritten);
+    - the global modal shares against the census shares.
+  - The relocation scenario still uses the Optuna coefficients.
+
+**How it was built:** a script edited the JSON of the original notebooks cell by cell. It checked that only the cells listed above differ, that the scenario cell matches the original apart from file names, and that every code cell parses.
+
+**How it was checked:** shortened copies of all three notebooks were run end to end in a scratch folder, so no `.npy` / `.csv` was written to the data folder. The copies used 2 Optuna trials per study, 80 CMA-ES trials, 2 scenario steps, and no plot cell.
+- All 13,425 agents load. In Config3 every agent has peers (7.51 on average). In every calibration, observed and simulated totals are both 13,425.
+- **The fast objective matches the Mesa objective.** On the same coefficients, the Mesa objective (5 seeds) and the fast objective (5 different random draws) agree to within one standard deviation: 0.01640 vs 0.01667 (Config1), 0.00892 vs 0.00886 (Config2), and 0.00925 vs 0.00912 (Config3, step 2). This settles the open caveat of the 2026-12-02 entry for these configurations. One evaluation takes about 3 ms (1 step) or 20 ms (12 steps).
+- The comparison cell runs in all three notebooks. Its numbers come from 2 / 80-trial searches and are not meaningful yet.
+- **Relocation:**
+  - About 1,950 agents are relocated per step: 1,342 home moves plus 671 job changes, which can overlap.
+  - Every relocated home is a residential-polygon centroid, and every agent keeps a workplace node.
+  - All agents have finite travel times for all four modes. In Configs 2 and 3, the relocated agents' environment variables are also finite.
+  - 1,256 of 1,305 new jobs are within the commute distance of the agent's current home. The others belong to agents who moved home after changing job.
+
+**Caveats:**
+- The Optuna ranges are the original hand-tuned ones, fitted on the old population. Several of them lie outside the CMA-ES sign/width bounds (flagged in the comparison table), and some parameters may end up at a bound.
+- The notebooks have no outputs until they are run. Neither the full Optuna runs (100 trials) nor the full CMA-ES runs (10,000 trials) have been done.
 
 ## 2026-12-02
 

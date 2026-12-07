@@ -5,3 +5,4 @@ NetLogo/derived/
 NetLogo/output/*
 !NetLogo/output/.gitkeep
 .claude/
+*.code-workspace
