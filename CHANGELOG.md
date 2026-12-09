@@ -1,5 +1,16 @@
 # Claude's Changelog
 
+## 2026-12-09
+
+### `_SyntheticPop` notebooks: Optuna TPE vs. CMA-ES relocation scenarios
+
+Branch: `syntheticpop-optuna-scenarios`. Commits the user's notebook edits.
+
+- `Configuration1_SocioEconomic_SyntheticPop.ipynb`: synthetic population switched to `SYNTH_FACTOR = 50`, `SYNTH_TS = "20261208T112120"`; calibration re-run.
+- All three `Configuration*_SyntheticPop.ipynb`: the 10% home / 5% job relocation scenario is now run twice, with the Optuna-TPE parameters and with the Optuna-CMA-ES parameters (Config1 and Config3); simulation steps show a `tqdm` progress bar instead of per-step prints; before/after bar plots show mode shares in % instead of counts. Outputs re-saved.
+- Added `config_and_run_comparison.pptx` (configuration and run comparison slides).
+- `.claude/settings.json`: `defaultMode` set to `auto`.
+
 ## 2026-12-07
 
 ### `Cross_platform_comparison.md`: Mesa vs. repast4py review updated
