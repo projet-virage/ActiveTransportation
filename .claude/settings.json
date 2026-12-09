@@ -4,5 +4,6 @@
       "Bash(pip show *)",
       "Read(///wsl.localhost/Ubuntu/home/benoit/abm_ta/**)"
     ]
-  }
+  },
+  "defaultMode": "auto"
 }
