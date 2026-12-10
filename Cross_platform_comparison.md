@@ -244,3 +244,91 @@ The comparison paper is about platforms, so the two implementations should be id
 5. **Agree on the updates after a move**: density of all agents or of movers only, `DA_ID` update.
 6. **Agree on one update scheme for peer shares** (synchronous or sequential), one time step for the social configuration (Mesa's 12 sub-steps), and one set of coefficients. Synchronous is easier to reproduce across platforms and with MPI.
 7. **Seed every random generator** and compare distributions over replications rather than single runs.
+
+## Simulation results
+
+We ran several simulations with different test setups:
+
+- Navid's ABM setup, agent population generated within ABM, 3 configurations (SES / SES + env / SES + env + soc), calibration with Optuna-TPE over 100 iterations
+- Navid's simulation setup, synthetic population from repast, 3 configurations (SES / SES + env / SES + env + soc), calibration with Optuna-TPE over 100 iterations
+- Navid's simulation setup, synthetic population from repast, 3 configurations (SES / SES + env / SES + env + soc), calibration with vectorized Optuna-CMA-ES over 10000 iterations
+- Repast4py simulation (MPi over 8 cores), synthetic population, separate ML calibration step, 3 configurations (SES / SES + env / SES + env + soc)
+
+### SES only
+
+#### Navid's ABM | calibration: 100 iterations with Optuna-TPE
+
+See [Configuration1_SocioEconomic.ipynb](Configuration1_SocioEconomic.ipynb)
+
+![alt text](img/cfg1_navid.png)
+
+#### Navid's simulation | sythetic pop | calibration: 100 iterations with Optuna-TPE
+
+See [Configuration1_SocioEconomic_SyntheticPop.ipynb](Configuration1_SocioEconomic_SyntheticPop.ipynb)
+
+![alt text](img/cfg1_synpop_tpe.png)
+
+#### Navid's simulation | sythetic pop | calibration: 10000 iterations with vectorized Optuna-CMA-ES
+
+See [Configuration1_SocioEconomic_SyntheticPop.ipynb](Configuration1_SocioEconomic_SyntheticPop.ipynb)
+
+![alt text](img/cfg1_synpop_cmaes.png)
+
+#### repast4py | synthetic pop | ML calibration
+
+See [population generation](https://github.com/projet-virage/ActiveTransportation_prototype_repast/blob/main/GeneratePop.ipynb), [calibration](https://github.com/projet-virage/ActiveTransportation_prototype_repast/blob/main/ComputeUtilityFunctions.ipynb) and simulation ([abm_ta.py](https://github.com/projet-virage/ActiveTransportation_prototype_repast/blob/wsl_main/abm_ta.py))
+
+![alt text](img/cfg1_repast.png)
+
+### SES + env
+
+#### Navid's ABM | calibration: 100 iterations with Optuna-TPE
+
+See [Configuration2_EnvBuilt.ipynb](Configuration2_EnvBuilt.ipynb)
+
+![alt text](img/cfg2_navid.png)
+
+#### Navid's simulation | sythetic pop | calibration: 100 iterations with Optuna-TPE
+
+See [Configuration2_SocioEconomic_SyntheticPop.ipynb](Configuration2_SocioEconomic_SyntheticPop.ipynb)
+
+![alt text](img/cfg2_synpop_tpe.png)
+
+#### Navid's simulation | sythetic pop | calibration: 10000 iterations with vectorized Optuna-CMA-ES
+
+See [Configuration2_SocioEconomic_SyntheticPop.ipynb](Configuration2_SocioEconomic_SyntheticPop.ipynb)
+
+![alt text](img/cfg2_synpop_cmaes.png)
+
+#### repast4py | synthetic pop | ML calibration
+
+See [population generation](https://github.com/projet-virage/ActiveTransportation_prototype_repast/blob/main/GeneratePop.ipynb), [calibration](https://github.com/projet-virage/ActiveTransportation_prototype_repast/blob/main/ComputeUtilityFunctions.ipynb) and simulation ([abm_ta_env2.py](https://github.com/projet-virage/ActiveTransportation_prototype_repast/blob/wsl_main/abm_ta_env2.py))
+
+![alt text](img/cfg2_repast.png)
+
+### SES + env + soc
+
+#### Navid's ABM | calibration: 100 iterations with Optuna-TPE
+
+See [Configuration3_SocialInteraction.ipynb](Configuration3_SocialInteraction.ipynb)
+
+![alt text](img/cfg3_navid.png)
+
+#### Navid's simulation | sythetic pop | calibration: 100 iterations with Optuna-TPE
+
+See [Configuration3_SocioEconomic_SyntheticPop.ipynb](Configuration3_SocioEconomic_SyntheticPop.ipynb)
+
+![alt text](img/cfg3_synpop_tpe.png)
+
+#### Navid's simulation | sythetic pop | calibration: 10000 iterations with vectorized Optuna-CMA-ES
+
+See [Configuration3_SocioEconomic_SyntheticPop.ipynb](Configuration3_SocioEconomic_SyntheticPop.ipynb)
+
+![alt text](img/cfg3_synpop_cmaes.png)
+
+#### repast4py | synthetic pop | ML calibration
+
+See [population generation](https://github.com/projet-virage/ActiveTransportation_prototype_repast/blob/main/GeneratePop.ipynb), [calibration](https://github.com/projet-virage/ActiveTransportation_prototype_repast/blob/main/ComputeUtilityFunctions.ipynb) and simulation ([abm_ta_soc.py](https://github.com/projet-virage/ActiveTransportation_prototype_repast/blob/wsl_main/abm_ta_soc.py))
+
+![alt text](img/cfg3_repast.png)
+
