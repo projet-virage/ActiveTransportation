@@ -1,5 +1,33 @@
 # Claude's Changelog
 
+## 2026-12-11
+
+### `_SyntheticPop` notebooks: per-step mode shares saved to CSV
+
+Branch: `sync-verbosity-config2-3`. All three `Configuration*_SyntheticPop.ipynb`. Outputs not re-run.
+
+- Data cell: new `output_path` (env var `OUTPUT_FOLDER`, default: sibling `output` folder of `data_path`, i.e. `data/output`), `RUN_TS` (run timestamp, `%Y%m%dT%H%M%S`), and helper `save_step_shares(config, calibration, baseline_step_shares, relocation_step_shares, mode_labels)`. Imports cell: `from datetime import datetime`.
+- The TPE and CMA-ES relocation scenarios call it once the per-step shares are computed. Each writes `data/output/modeshares_<cfgN>_<tpe|cmaes>_<RUN_TS>.csv`, in long format: one row per scenario × step × mode, with columns `config, calibration, run_ts, synth_id, seed, scenario, step, mode, share` (share in %). The files are meant for a later mean / sd plot over several runs.
+- `SEED = int(os.environ.get("SEED", 42))`: the default run is unchanged; set `SEED` to get different runs.
+- Checked: the helper alone on dummy arrays writes 40 rows that read back the same with pandas.
+
+### `_SyntheticPop` notebooks: quieter Optuna and travel-time output (Config2 and Config3)
+
+Branch: `sync-verbosity-config2-3`. Copies the user's Config1 edits to `Configuration2_EnvBuilt_SyntheticPop.ipynb` and `Configuration3_SocialInteraction_SyntheticPop.ipynb`. Outputs not re-run.
+
+- `TransportModel.compute_all_travel_times(agents, verbose=False)`: the per-mode "Computing … travel times" / "Done (… s)" lines print only when `verbose=True`. The existing calls don't pass it, so these lines are now hidden.
+- TPE calibration: `optuna.logging.set_verbosity(optuna.logging.WARNING)` added before `objective`, and `n_jobs=1, show_progress_bar=True` added to `study.optimize` (Config2) and to `study_1.optimize` / `study_2.optimize` (Config3).
+- Relocation scenarios: the "Agents relocated in step …" print is commented out (2 places per notebook).
+
+### `_SyntheticPop` notebooks: faster travel-time computation after relocation
+
+Branch: `speedup-travel-times`. Only the three `Configuration*_SyntheticPop.ipynb` notebooks. The non-synthetic `Configuration*.ipynb` are not changed.
+
+- `TransportModel._batch_shortest` (same signature, cache and output) now uses `scipy.sparse.csgraph.dijkstra` on a sparse matrix of each network. Before, it used `osmnx.routing.shortest_path`, one NetworkX search per OD pair, followed by `nx.path_weight`. It runs one Dijkstra per unique origin, or per unique destination on the reversed network when there are fewer of those, with at most 256 sources per call to limit memory.
+- New helper `TransportModel._graph_csr`: it builds the sparse matrix of a network on first use and caches it in `self._csr_cache`. Parallel edges keep their minimum `trv_time`, as with osmnx/`nx.path_weight`. Imports cell: added `from scipy.sparse.csgraph import dijkstra`.
+- OD pairs whose node is not in the network now return NaN instead of raising an error.
+- Checked: same times as the old code on all 4 networks (≈190 OD pairs per network, including unreachable pairs, same-node pairs and 1,486 zero-weight transit edges). In one relocation step of Config1 (1,952 agents), routing takes ≈49 s instead of ≈230 s (12–13 s per network instead of 40–70 s). Notebook outputs were not re-run.
+
 ## 2026-12-09
 
 ### `_SyntheticPop` notebooks: Optuna TPE vs. CMA-ES relocation scenarios
