@@ -2,6 +2,10 @@
 
 ## 2026-12-17
 
+### `Configuration1_SocioEconomic.ipynb`, `Configuration2_EnvBuilt.ipynb` and `Configuration3_SocialInteraction.ipynb` moved to `Archive/`
+
+Branch: `config3-independent-runs`. Moved by the user; content unchanged. The `_30_IndependentRuns` notebooks replace them. The links to them in `Cross_platform_comparison.md` were not updated.
+
 ### `Configuration3_SocialInteraction_30_IndependentRuns.ipynb`: full run
 
 Branch: `config3-independent-runs`. Run by the user; no code change, outputs only.
