@@ -1,5 +1,22 @@
 # Claude's Changelog
 
+## 2026-12-17
+
+### `Configuration1_SocioEconomic_30_IndependentRuns.ipynb` and `Configuration2_EnvBuilt_30_IndependentRuns.ipynb`: fixes, and port of `save-step-shares-configx`
+
+Branch: `fix-independent-runs`, from `main` after Navid's commits `8d0c4ad` to `50d7baf` (a new population for each replication). It also merges `save-step-shares-configx`. Outputs were not re-run.
+
+- **Random state of the baseline run (both notebooks, simulation cell):** `reset_random_generators(Transport_model, current_model_seed)` is now called just before the baseline run.
+  - **Why:** `initialize_model` seeds the generators *before* it builds the model, and the constructor uses draws (`np.random.randint`, `random.shuffle`, …). So the baseline started from the post-construction state, while the relocation run is reseeded with `reset_model_state` first. The mode-choice draws (`np.random.choice`) were therefore not paired between the two scenarios, which is the baseline/relocation misalignment fixed in `534d5a9`.
+  - **Checked:** the simulation cell was run on a mock model whose constructor uses draws, with 0% relocation and 3 replications. Before the fix, baseline and relocation shares differed by up to 9.5 points. After the fix they are identical.
+- **SD bands of the mean ± SD plot:** clipped to `[0, 100]` instead of `[0, 1]`, and the y-axis is labelled "Modal share (%)" again.
+  - **Why:** shares are in %, so clipping to `[0, 1]` squashed every band into a strip at the bottom of the plot.
+  - Also fixed in `Configuration2_EnvBuilt.ipynb`, which had the same clipping since `384e939`.
+- **Port of the `save-step-shares-configx` changes (2026-12-16 entries below)** to the two new notebooks. Cells 1 to 20 were identical to the original notebooks, so their source was copied from the merged `Configuration1_SocioEconomic.ipynb` and `Configuration2_EnvBuilt.ipynb`: imports, `save_step_shares` and `output_path` (data cell), parallel Dijkstra routing (model cell), quieter Optuna (calibration cell). Old outputs were kept, as in the originals.
+  - Simulation cell: `save_step_shares("cfg1_indep", "LowComplexity", ...)` and `save_step_shares("cfg2_indep", "MediumComplexity", ...)` after the replications, with seeds `MODEL_SEED + rep`. The `_indep` tag tells these CSVs apart from those of the original notebooks.
+  - Not ported: Config2's extra `AGENT_STATE_ATTRS` (`pop_dens`, `transit_stop_density`, `proximity_to_bikelane`). Here each replication builds a new model and the baseline runs before any relocation, so no relocation state can leak into a baseline.
+- **Checked:** every code cell parses. Cells 1 to 20 match the merged originals; only the Colab badge cell differs. The mock run of the simulation cell writes the long CSV with the real `save_step_shares`.
+
 ## 2026-12-16
 
 ### `Configuration1_SocioEconomic.ipynb` and `Configuration2_EnvBuilt.ipynb`: replication fixes
