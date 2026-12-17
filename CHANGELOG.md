@@ -2,6 +2,12 @@
 
 ## 2026-12-17
 
+### `Configuration3_SocialInteraction_30_IndependentRuns.ipynb`: full run
+
+Branch: `config3-independent-runs`. Run by the user; no code change, outputs only.
+
+- 30 replications in 149.1 min (simulation cell). Step shares saved to `modeshares_cfg3_indep_HighComplexity_20261217T141516.csv` in the output folder.
+
 ### New `Configuration3_SocialInteraction_30_IndependentRuns.ipynb`
 
 Branch: `config3-independent-runs`, from `recompute-independent-runs`. Built from `Configuration3_SocialInteraction.ipynb` with the changes of the Config1 and Config2 `_30_IndependentRuns` notebooks. Outputs were not re-run: cells 1 to 20 keep the old outputs of the source notebook, the simulation cells have none.
