@@ -2,6 +2,26 @@
 
 ## 2026-12-17
 
+### `Configuration1_SocioEconomic_30_IndependentRuns.ipynb` and `Configuration2_EnvBuilt_30_IndependentRuns.ipynb`: faster agent activation
+
+Branch: `fix-independent-runs`. Outputs were not re-run.
+
+- **Why:** these notebooks build a new model for every replication, and agent activation (`PersonAgent.step()`) took about 270 s of the 336 s that building a model took (profiled on the real data, 12,372 agents). For each agent, `workplaces_within_radius` listed every workplace within the commute distance with `KDTree.query_ball_point`, often hundreds of thousands of the 1.3 M workplaces (4 to 18 km discs), only to pick one. About 21 ms per agent went into building, converting and freeing that list.
+- **Model cell:** new `TransportModel.random_index_within_radius(x, y, radius, xs, ys, tree, exclude)` and constant `RADIUS_SAMPLE_TRIES = 2000`.
+  - It uses rejection sampling: draw any point and keep it if it is in the disc and is not `exclude`. If all `RADIUS_SAMPLE_TRIES` draws miss (sparse area), it lists the disc with the KDTree and picks one, as before. Every point of the disc is equally likely either way.
+  - It draws with the `random` module, as the old code did. The mode-choice stream (`np.random`) is not affected, so the baseline and relocation runs stay paired.
+  - New coordinate lists `res_xs`, `res_ys`, `wrk_xs` and `wrk_ys`, the same coordinates as the KDTrees.
+  - `closest_candidate_node`: `candidate_gdf['network_node'].iat[idx]` instead of `candidate_gdf.iloc[idx]['network_node']`. Same value, without building a whole row.
+- **Agent cell:** `workplaces_within_radius` and `residences_within_radius` call `random_index_within_radius`, excluding the current workplace or home as before. The `.iloc[idx]["wrk_id"]` and `.iloc[idx]["res_id"]` lookups are gone, because both ids equal the row position.
+- **Results:** the same distribution as before, but not the same draws for a given seed: a seed now gives other workplaces (and other homes on relocation) than before this change.
+- **Checked:**
+  - Real data: agent activation takes 3.0 s in Config1 and 5.1 s in Config2, instead of about 270 s. Building a model takes 68 s instead of 336 s in Config1, and 70 s in Config2.
+  - The remaining time is in `create_agents` (35 s) and `compute_all_travel_times` (22 s).
+  - Every agent's workplace is within its commute distance.
+  - On real discs (workplaces and residences, 4 and 18 km), every draw is in the disc and the excluded index is never drawn.
+  - Chi-square test on random points: uniform for a dense disc (p = 0.23), a sparse disc (p = 0.64) and the KDTree fallback path (p = 0.17).
+  - Every code cell parses.
+
 ### `Configuration1_SocioEconomic_30_IndependentRuns.ipynb` and `Configuration2_EnvBuilt_30_IndependentRuns.ipynb`: fixes, and port of `save-step-shares-configx`
 
 Branch: `fix-independent-runs`, from `main` after Navid's commits `8d0c4ad` to `50d7baf` (a new population for each replication). It also merges `save-step-shares-configx`. Outputs were not re-run.
