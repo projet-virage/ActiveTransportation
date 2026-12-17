@@ -2,6 +2,23 @@
 
 ## 2026-12-17
 
+### New `Configuration3_SocialInteraction_30_IndependentRuns.ipynb`
+
+Branch: `config3-independent-runs`, from `recompute-independent-runs`. Built from `Configuration3_SocialInteraction.ipynb` with the changes of the Config1 and Config2 `_30_IndependentRuns` notebooks. Outputs were not re-run: cells 1 to 20 keep the old outputs of the source notebook, the simulation cells have none.
+
+- **New population for each replication (simulation cell):** new `initialize_model(seed)` seeds `random` and `np.random` and builds a new `TransportModel` (with `bikelanes=Bikelanes`, so a new population and a new social network), with seed `MODEL_SEED + rep`. Then: save the state, `reset_random_generators` (baseline paired with relocation), baseline, `reset_model_state`, relocation. `run_transport_simulation` no longer resets the model itself; the caller does. It keeps Config3's year of 12 months (month 1 with `betas_1` and `calibration_step=1`, then `betas_2`) and prints each step, as in Config1 and Config2.
+- **Kept from Config3:** `AGENT_STATE_ATTRS` with the 3 environment variables, `relocate_agents` (new home among all residences), and `model.reset_trial_state()` in `reset_model_state`. Config1 and Config2 indep dropped that call; Config3 needs it because it also resets `peer_bike_share`, which the baseline leaves set.
+- **Faster agent activation:** `RADIUS_SAMPLE_TRIES` and `TransportModel.random_index_within_radius`, copied from Config1 indep, plus `wrk_xs` / `wrk_ys` and `closest_candidate_node` with `.iat`. Config3 differences:
+  - `random_index_within_radius` returns `None` when the disc holds no workplace, because Config3's `workplaces_within_radius` returned `None` in that case (Config1 raises `IndexError`).
+  - The current workplace is not excluded (no `exclude`), as in Config3 before: a relocated worker can draw the same workplace. Config1 and Config2 exclude it.
+  - No residential change: Config3 draws new homes among all residences, not within a radius.
+- **Outputs:** `save_step_shares("cfg3_indep", "HighComplexity", ...)`. New cell 22 (summaries, mean ± SD plot, difference table) copied from Config1 indep: SD bands clipped to `[0, 100]`, y-axis from 0 to 100. The location plots move to cell 23.
+- **Other:** Colab badge, `# Considering` heading.
+- **Checked:**
+  - Every code cell parses. Cells 1 to 11 and 15 to 20, and the location plot cell, are identical to the source notebook.
+  - `random_index_within_radius` on random points: every draw is in the disc (dense, sparse and fallback cases), and an empty disc gives `None`.
+  - The simulation cell run on a mock model (constructor with draws, peer-dependent mode choice): with 0% relocation, baseline and relocation shares are identical in each of 3 replications, and the replications differ. With relocation, two runs with the same seeds match, and the baselines do not depend on the relocation fractions. `save_step_shares` gets `cfg3_indep` and seeds `42, 43`.
+
 ### `Configuration1_SocioEconomic_30_IndependentRuns.ipynb` and `Configuration2_EnvBuilt_30_IndependentRuns.ipynb`: re-run with the current code
 
 Branch: `recompute-independent-runs`, from `fix-independent-runs`. No code change; outputs only.
