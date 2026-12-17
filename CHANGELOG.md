@@ -1,5 +1,81 @@
 # Claude's Changelog
 
+## 2026-12-16
+
+### `Configuration1_SocioEconomic.ipynb` and `Configuration2_EnvBuilt.ipynb`: replication fixes
+
+Branch: `save-step-shares-configx`. Outputs were not re-run. Only the lines below change.
+
+- **Config2, `AGENT_STATE_ATTRS`:** the list now also holds `pop_dens`, `transit_stop_density` and `proximity_to_bikelane`, so `reset_model_state` restores them before each run.
+  - **Why:** relocation changes these attributes: `assign_local_population_density` recomputes `pop_dens` for every agent, and the other two change for relocated agents. `compute_mode_choice` reads all three. Until now they were not restored, so every run after the first relocation run started with the values left by the previous relocation run. Baselines were not clean, and replications were not independent.
+  - The original vs final location plots (cell 24) build their DataFrames from these states, so the DataFrames now have 3 more columns. The plots do not change.
+- **Config1:** no state change needed. Its agents do not have these attributes, and its `compute_mode_choice` does not read them.
+- **Config1 and Config2, relocation SD:** `np.std(relocation_results, axis=0, ddof=1)`, as for the baseline SD. It used to be the default `ddof=0`, which made the relocation SD slightly smaller than the baseline SD for the same spread.
+- **Checked:** the same mock test as for Config3 (below). With the old attribute list, a baseline run gives different shares after a relocation run. With the new list, it gives the same shares.
+
+### `Configuration3_SocialInteraction.ipynb`: 30 replications, as in Config1 and Config2
+
+Branch: `save-step-shares-configx`. Outputs were not re-run. The outputs of the old simulation cell were cleared.
+
+- **Why:** Config1 and Config2 compare baseline and relocation over 30 replications, and restore the original agent state before each run (commits `534d5a9` to `384e939`). Config3 still ran one baseline and one relocation, back to back, on the same model and random state.
+- **Simulation cell (cell 22) rewritten on the Config1 and Config2 model:**
+  - New settings `N_REPLICATIONS = 30`, `MODEL_SEED = 42` and `RELOCATION_SEED = 123`. Replication `rep` uses the seeds `MODEL_SEED + rep` and `RELOCATION_SEED + rep`.
+  - New helpers `save_agent_state`, `restore_agent_state`, `reset_random_generators` and `reset_model_state`. Each run restores the original state, calls `reset_trial_state` (which also resets `peer_bike_share`) and reseeds the generators.
+  - `relocate_agents` keeps Config3's own logic: the new home is any other residence, and the workplace is reset before being reassigned. Agents are now selected with a separate `relocation_rng`, as in Config1 and Config2.
+  - `run_transport_simulation(model, betas_1, betas_2, original_state, n_steps, relocate, ..., model_seed, relocation_seed)` returns the per-step shares. It keeps the yearly step of 12 months: month 1 uses `betas_1` with `calibration_step=1`, and the 11 other months use `betas_2`. Each later year runs 12 months with `betas_2`. `first_month` is now set inside the function. The per-step prints are removed, as in Config1 and Config2; each replication still prints a line.
+  - After the replications: `save_step_shares("cfg3", "HighComplexity", baseline_results, relocation_results, ...)` with one seed per replication. Then the mean ± SD tables, the mean ± SD plot and the baseline vs relocation difference table, copied from Config1.
+  - Removed, because they compare two single runs: the final-count comparison, the relocation summary, the mode transition table, the relocated vs non-relocated counts, the bar plot and the single-run line plot.
+- **Differences from Config1 and Config2:**
+  - `AGENT_STATE_ATTRS` also holds `pop_dens`, `transit_stop_density` and `proximity_to_bikelane`. Relocation changes them and `compute_mode_choice` reads them, so without them a run would start with the densities left by the previous relocation run.
+  - The relocation SD uses `ddof=1`, as the baseline SD does. Config1 and Config2 use `ddof=1` for baseline and the default `ddof=0` for relocation.
+- **New cell 23:** the original vs final home and workplace location plots, copied from Config1 (uses `final_agent_state` from the last replication).
+- **Imports cell:** `import copy`.
+- **Checked:**
+  - Every code cell parses.
+  - The new helpers and `run_transport_simulation` were run on a small mock model. A baseline run gives the same shares before and after a relocation run, and two relocation runs with the same seeds match.
+  - With Config2's shorter `AGENT_STATE_ATTRS`, the same test gives a different baseline after a relocation run.
+
+### Original `Configuration*.ipynb` notebooks: per-step mode shares saved to CSV
+
+Branch: `save-step-shares-configx`. Notebooks: `Configuration1_SocioEconomic.ipynb`, `Configuration2_EnvBuilt.ipynb` and `Configuration3_SocialInteraction.ipynb`. This adapts `save_step_shares` from the `_SyntheticPop` notebooks (2026-12-11). Lines are only added: the imports cell, the data cell and the simulation cell change. Outputs were not re-run.
+
+- **Imports cell:** `from datetime import datetime`.
+- **Data cell:** new `output_path` (env var `OUTPUT_FOLDER`; default: the `output` folder next to `data_path`, as in the `_SyntheticPop` notebooks), `RUN_TS`, and the helper `save_step_shares(config, calibration, baseline_step_shares, relocation_step_shares, mode_labels, seeds)`. The helper creates `output_path` if it is missing (`os.makedirs(..., exist_ok=True)`), for example on Colab.
+- **Differences from the `_SyntheticPop` helper:**
+  - It takes the shares of a single run, shape (steps, modes), or of replications, shape (reps, steps, modes). Config1 and Config2 now run `N_REPLICATIONS = 30`.
+  - The `seeds` argument is the seed of the single run, or the list of seeds of the replications.
+  - Columns: `config, calibration, run_ts, rep, seed, scenario, step, mode, share` (share in %). There is a new `rep` column (1 for a single run). There is no `synth_id` column.
+- **Calls** (file `data/output/modeshares_<cfgN>_<calibration>_<RUN_TS>.csv`):
+  - Config1: `save_step_shares("cfg1", "LowComplexity", baseline_results, relocation_results, ...)`, run after the replication loop. Seeds are `MODEL_SEED + rep`. The relocation seed of each replication is `RELOCATION_SEED + rep` and is not saved.
+  - Config2: the same call, with `"cfg2", "MediumComplexity"`.
+  - Config3: `save_step_shares("cfg3", "HighComplexity", baseline_step_shares, relocation_step_shares, ..., seeds=SEED)`, a single run.
+  - The calibration label is the name of the `Betas_*.npy` file that is loaded.
+- **Checked:** every code cell still parses. The helper was copied from each notebook and run on random arrays of 30 × 5 × 4 and 5 × 4, writing to a nested output folder that did not exist. It wrote 1,200 and 40 rows. The rows read back with the right shares and seeds.
+
+### All six `Configuration*` notebooks: Dijkstra runs in parallel processes
+
+Branch: `speedup-quiet-calib-configx`. The three original `Configuration*.ipynb` notebooks and the three `_SyntheticPop` copies. `Configuration2_EnvBuilt_volvic.ipynb` is not changed. Only the imports cell and the `TransportModel` cell change. Outputs were not re-run.
+
+- **Why:** after the SciPy Dijkstra patch, routing still took about 12 s per mode for the ~1,950 agents relocated each step, so about 50 s per relocation step. Each unique origin needs a full search of the ~95,000-node network, and scipy's `dijkstra` holds the GIL, so threads don't help.
+- **`TransportModel` cell:**
+  - New module-level `N_JOBS_ROUTING = int(os.environ.get("N_JOBS_ROUTING", -1))`. `-1` uses all cores and `1` turns parallelism off.
+  - New helper `_dijkstra_pair_costs(graph, sources, rows, cols)`, defined at module level so that joblib workers can run it.
+  - `_batch_shortest` splits the unique sources into blocks of 64 (was 256 per serial call) and runs the blocks with `joblib.Parallel(n_jobs=N_JOBS_ROUTING)` in worker processes. With fewer than 128 sources, or with `N_JOBS_ROUTING = 1`, it runs in the main process. Results and cache are unchanged.
+  - Imports cell: `from joblib import Parallel, delayed`.
+- **Memory:** about 50 MB per worker (64 sources × ~95,000 nodes × 8 bytes), so about 1.2 GB with 24 workers.
+- **Checked:** the code from the edited Config2 and Config2 `_SyntheticPop` notebooks was run with `N_JOBS_ROUTING=1` and `-1` on 1,950 random OD pairs per network. The pairs included unreachable pairs, same-node pairs, repeated origins and one node not in the network. Results are identical on all 4 networks. On this 24-core machine, routing takes 2.5–3 s per network instead of 27–33 s. The first parallel call takes about 5.6 s, including worker startup.
+
+### Original `Configuration*.ipynb` notebooks: faster travel times and quieter calibration
+
+Branch: `speedup-quiet-calib-configx`. Notebooks: `Configuration1_SocioEconomic.ipynb`, `Configuration2_EnvBuilt.ipynb` and `Configuration3_SocialInteraction.ipynb`. These are the same changes as in the `_SyntheticPop` copies (2026-12-11). Only cells 2, 12 and 18 change. Outputs were not re-run.
+
+- **Travel times (cell 12, `TransportModel`):** `_batch_shortest` and the new `_graph_csr` are copied as they are from the `_SyntheticPop` notebooks. They use SciPy Dijkstra on a cached sparse matrix of each network. `__init__` adds `self._csr_cache = {}`. Imports cell: `import scipy.sparse as sp` and `from scipy.sparse.csgraph import dijkstra`. `compute_all_travel_times` is not changed: transit still uses the three STM legs, and the "Computing … / Done" lines still print. An OD pair with a node that is not in the network, for example a missing STM node, now gives NaN instead of an error.
+- **Calibration (cell 18):** `optuna.logging.set_verbosity(optuna.logging.WARNING)` is set before `objective`. The per-trial print (`Trial`, `MSE`, `Betas` array) is removed. `n_jobs=1, show_progress_bar=True` is added to `study.optimize` (Config1 and Config2) and to `study_1.optimize` / `study_2.optimize` (Config3). Search ranges, trial counts and the final summary prints are not changed.
+- **Checked:**
+  - Every code cell still parses.
+  - On the original notebooks' networks, the old code (from `main`) and the new `_batch_shortest` give the same times for 200 random OD pairs per test. The tests cover car, walk and bike, and the three STM legs (home → stop on walk, stop → stop on transit, stop → work on walk). They include unreachable pairs, same-node pairs and repeated origins.
+  - Time per 200 pairs: 6–18 s with the old code, 2–3 s with the new code, including the one-time build of each network's matrix.
+
 ## 2026-12-11
 
 ### `_SyntheticPop` notebooks: per-step mode shares saved to CSV
