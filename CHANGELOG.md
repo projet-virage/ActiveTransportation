@@ -2,6 +2,14 @@
 
 ## 2026-12-17
 
+### `Configuration1_SocioEconomic_30_IndependentRuns.ipynb` and `Configuration2_EnvBuilt_30_IndependentRuns.ipynb`: re-run with the current code
+
+Branch: `recompute-independent-runs`, from `fix-independent-runs`. No code change; outputs only.
+
+- Full runs (30 replications each). Simulation cell: 53.9 min (Config1) and 55.8 min (Config2). Step shares saved to `modeshares_cfg1_indep_LowComplexity_20261217T112209.csv` and `modeshares_cfg2_indep_MediumComplexity_20261217T125645.csv` in the output folder.
+- **Calibration coefficients differ from the previous outputs (run of 2026-12-13).** That is expected: the faster agent activation (`efe1f66`) uses other `random` draws for the same seed, so the population (workplaces, travel times) differs. The calibration is still deterministic for a given code version: nothing outside the seeded `random` / `np.random` is used. joblib and Optuna do not touch the global generators, and `model.random` / `model.rng` (seeded by Mesa from the OS) are never used.
+- **Known weakness of the calibration (not fixed):** `calibration_error` draws the mode choices from the global `np.random` without reseeding, so each trial's MSE depends on the draws of all previous trials. With about 12,400 agents, sampling noise alone gives an MSE of about 1e-5, above the best MSE that Optuna reports (1.09e-6 in Config1, 2.61e-6 in Config2). The final re-evaluation of the best coefficients gives 1.79e-5 and 2.13e-5. Fitting 22 (Config1) or 28 (Config2) coefficients against 4 global shares is also underdetermined. So any upstream change gives quite different coefficients. A possible fix is to reseed `np.random` with a fixed calibration seed at the start of `calibration_error`.
+
 ### `Configuration1_SocioEconomic_30_IndependentRuns.ipynb` and `Configuration2_EnvBuilt_30_IndependentRuns.ipynb`: faster agent activation
 
 Branch: `fix-independent-runs`. Outputs were not re-run.
