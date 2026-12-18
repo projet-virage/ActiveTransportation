@@ -2,6 +2,23 @@
 
 ## 2026-12-18
 
+### `Configuration1_SocioEconomic_30_IndependentRuns.ipynb`: optimized coefficients printed as a table
+
+Branch: `coef-table-config1-30runs`. Cell 20 only (after the Optuna cell). Outputs were not re-run.
+
+- The 22 coefficients were printed one per line (`time_auto : -1.357294`, ...). They are now one table: modes as rows (auto, transit, bike, walk), variables as columns (time, age, gender, educ_hs, educ_bb, educ_ba, ASC), rounded to 4 decimals. A blank cell is a variable that is not in that mode's utility (walk has only time, and no ASC because it is the reference).
+- Same `COEF_LAYOUT` and `coef_table` as in `Configuration1_SocioEconomic_SyntheticPop.ipynb`. `coef_table` checks that the number of coefficients matches the layout.
+- **Checked:** the new cell, run on the 22 values of the previous output, puts each value in the right cell.
+
+### `Configuration2_EnvBuilt_30_IndependentRuns.ipynb` and `Configuration3_SocialInteraction_30_IndependentRuns.ipynb`: optimized coefficients printed as a table
+
+Branch: `coef-table-config1-30runs`. Cell 20 only. Its old output (one coefficient per line) was cleared: re-run the cell to see the table.
+
+- Same change as Config1 above. The cell is copied from the matching `_SyntheticPop` notebook, with the `.npy` names of the 30-runs notebook (no `_SynthPop`).
+- Config2: 28 coefficients. Extra columns `pop_dens` (population density), `stop_dens` (transit stop density) and `prx_bike` (distance to the nearest bike lane).
+- Config3: two tables, calibration step 1 (`Betas_HighComplexity_calibration_step_1.npy`, 28 coefficients) and step 2 (`..._step_2.npy`, 29 coefficients, with `peer_bike` = γ_bike in the bike row). Before, only step 2 was printed.
+- **Checked:** the new cells, run on the values of the cleared outputs (28 for Config2, 29 for Config3), put each value in the right cell. Config3's step-1 table was tested with the step-2 values minus γ_bike, so this checks only the layout.
+
 ### `Configuration3_SocialInteraction_30_IndependentRuns.ipynb`: 200 trials for calibration step 1, warm start for step 2
 
 Branch: `calibration-reproducible`. Optuna cell only. Outputs were not re-run.
