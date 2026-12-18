@@ -2,6 +2,15 @@
 
 ## 2026-12-18
 
+### `Configuration3_SocialInteraction_30_IndependentRuns.ipynb`: 200 trials for calibration step 1, warm start for step 2
+
+Branch: `calibration-reproducible`. Optuna cell only. Outputs were not re-run.
+
+- **Step 1:** 200 trials instead of 30, as in Config1 and Config2. A step-1 trial takes about 1.3 s, so about 4-5 min.
+- **Step 2:** still 100 trials (about 14 s each, 12 monthly steps). Its first trial is now the best of step 1, with `γ_bike` at the middle of its range (`study_2.enqueue_trial({**best_params, "γ_bike": (0.45 + 1.10) / 2})`). Before, step 2 searched all 29 coefficients from scratch and did not use step 1's result. Both steps have the same search ranges, so the enqueued values are valid.
+- **Why** (convergence test, 2026-12-18, Config2 with TPE, 3 seeds × 1,000 trials, files in `data/output/calibration_convergence/`). Step 1 has the same 28-coefficient utility as Config2. Compared with the best value after 1,000 trials, the best after 30 trials was 32-48% higher, after 75 trials 14-29% higher, and after 200 trials 10-13% higher. CMA-ES did a bit better at 1,000 trials, but TPE was kept. In all runs, the best coefficients of different seeds spread over about 65% of their search range on average (only the ASCs and a few coefficients agree), so more trials do not make individual coefficients identifiable.
+- **Checked:** with the notebook's ranges, the enqueued trial 0 of step 2 has exactly the step-1 best values and `γ_bike` = 0.775 (29 parameters).
+
 ### The three `_30_IndependentRuns` notebooks: reproducible calibration, fitted to mode shares by DA group
 
 Branch: `calibration-reproducible`, from `main`. Calibration cell (`calibration_error`) and printouts of the Optuna cell. Outputs were not re-run: the saved calibration outputs and coefficients come from the old objective.
