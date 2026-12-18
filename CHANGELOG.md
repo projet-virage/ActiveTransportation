@@ -1,5 +1,23 @@
 # Claude's Changelog
 
+## 2026-12-18
+
+### The three `_30_IndependentRuns` notebooks: reproducible calibration, fitted to mode shares by DA group
+
+Branch: `calibration-reproducible`, from `main`. Calibration cell (`calibration_error`) and printouts of the Optuna cell. Outputs were not re-run: the saved calibration outputs and coefficients come from the old objective.
+
+- **Why:** the calibration gave quite different coefficients whenever anything upstream changed.
+  - `calibration_error` drew the mode choices from the global `np.random` without reseeding, so each trial's error depended on the draws of all earlier trials. Sampling noise alone (about 12,400 agents) gives a global-share MSE of about 1e-5, more than the best MSE Optuna found (1.09e-6 in Config1, 2.61e-6 in Config2). Re-evaluating the best coefficients gave 1.79e-5 and 2.13e-5: the best trial was mostly the one with the luckiest draws.
+  - Config1 and Config2 fitted 22 and 28 coefficients to the 4 global shares only (3 independent numbers), so many very different coefficient sets fitted equally well.
+- **Common random numbers:** `calibration_error` calls `np.random.seed(CALIBRATION_SEED)` (42) before the mode choices. Every trial uses the same draws, so the error depends only on the coefficients, and re-evaluating the best coefficients gives back Optuna's best value exactly. The Optuna cell now prints both. In Config3 this covers both calibration steps (the 12 monthly steps of step 2 included).
+- **Mode shares by DA group:** new `calibration_da_groups(montreal_da)` puts the DAs in `CALIBRATION_N_GROUPS` (10) quantile bins of their observed commuter density (Car + Transit + Bike + Walk commuters per km² of the DA polygon). Census data only, so every trial, replication and configuration uses the same groups. Agent density (`pop_dens`) was not used because Config1 does not compute it.
+  - The objective is `CALIBRATION_W_GLOBAL` (0.5) × global-share MSE + 0.5 × group-share MSE. The group-share MSE is the mean squared share difference in each group, averaged over the groups weighted by their observed commuters (`calibration_share_errors`). That is about 40 targets with a gradient from the suburbs to the centre, instead of 4.
+  - Config3 used 0.2 × per-DA share MSE + 0.8 × global-share MSE. The per-DA term (about 4 agents per DA, mostly noise) is replaced by the group term, so the three configurations use the same objective.
+  - `save_results=True` also prints and plots the observed and simulated shares of each group. `DA_calibration_results.csv` has a new `Group` column; Config3's per-DA `Error` column is kept.
+  - Age, gender and education coefficients are still weakly identified: the census gives no mode shares by person group.
+- **Checked** on the real data, for each notebook (Config3: both steps), with 6 Optuna trials: re-evaluating the best coefficients gives Optuna's best value exactly, twice, also after other use of `np.random`. The 10 groups hold 321 or 322 DAs. Observed auto share goes from 84% (least dense group) to 49% (most dense). In this short test Config1's simulated auto share stays flat around 66-70% in every group, which the global shares alone could not reveal.
+- **Helpers:** `da_counts` (observed and simulated counts of a DA), `calibration_share_errors` and `print_and_plot_group_shares` are shared by the three notebooks. Search ranges, numbers of trials and saved `.npy` files are unchanged.
+
 ## 2026-12-17
 
 ### `Configuration1_SocioEconomic.ipynb`, `Configuration2_EnvBuilt.ipynb` and `Configuration3_SocialInteraction.ipynb` moved to `Archive/`
