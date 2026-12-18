@@ -2,6 +2,25 @@
 
 ## 2026-12-18
 
+### `Configuration2_EnvBuilt_30_IndependentRuns.ipynb`: one progress bar for the 30 replications
+
+Branch: `progress-bar-replications`. Cell 21 only (baseline vs relocation replications). The notebook was not re-run.
+
+- Before, each replication printed about 20 lines in the output: the loop's own messages, the model's travel-time messages, and its inner tqdm bars (agent creation, agent activation). With 30 replications this gave a very long output (see the matching cell of Config1).
+- Now there is one bar (`tqdm.auto`, a widget in Jupyter). The description shows the replication (`Replication 3/30`), the postfix shows the current activity (`initializing model`, `baseline: step 2/5`, `restoring original state`, `relocation: step 4/5`). The bar counts 1 + 2 × `n_steps` ticks per replication (model initialization, then each baseline and relocation step).
+- Model output is swallowed by a new `silenced()` context manager, which redirects stdout and stderr. If an exception is raised inside it, the swallowed output is written to stderr before the traceback, so errors stay readable.
+- `run_transport_simulation` has two new optional arguments, `progress` (the bar) and `phase` (the label), and no longer prints. Results are not changed.
+- At the end, the cell prints the number of replications and of agents per model, then the total time (as before).
+- **Checked:** the cell parses. `silenced()` was tested outside the notebook with a nested tqdm bar and `print`: nothing leaked, the outer bar updated, and output came back on an exception.
+
+### `Configuration1_SocioEconomic_30_IndependentRuns.ipynb` and `Configuration3_SocialInteraction_30_IndependentRuns.ipynb`: same progress bar
+
+Branch: `progress-bar-replications`. Cell 21 only. The notebooks were not re-run.
+
+- **Config1:** same change as Config2 above (the loop code was identical). The old cluttered output of the cell (61 output blocks) was kept: it is replaced at the next run.
+- **Config3:** same change. A simulation step there is one year of 12 monthly model steps, so the bar counts one tick per month: 1 + 2 × `n_steps` × 12 ticks per replication. The postfix shows `baseline: year 2/5, month 7/12`. The two monthly loops (first year: one month with calibration step 1, then 11 with step 2; later years: 12 with step 2) became a single 12-month loop with a `first_month` test. The model calls and `betas` are the same, in the same order.
+- **Checked:** both cells parse, and only the two final summary prints are left.
+
 ### `Configuration1_SocioEconomic_30_IndependentRuns.ipynb`: optimized coefficients printed as a table
 
 Branch: `coef-table-config1-30runs`. Cell 20 only (after the Optuna cell). Outputs were not re-run.
