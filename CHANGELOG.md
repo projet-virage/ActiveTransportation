@@ -27,6 +27,10 @@ Branch: `fourscenarios-diagnostics`. New "Diagnostics" section. It replaces the 
 
 The outputs of the new cells are empty: re-run cells 21 to the end (about 25 min with 30 replications).
 
+**Update:**
+- The notebook now holds the outputs of a full run (30 replications), from cell 21 to the end.
+- The hexagon-map cell now drops the empty (masked) hexagons with `np.ma.compressed` before taking the percentile. This removes a NumPy `UserWarning` about masked arrays. The colour scale does not change, because the empty hexagons are NaN and were already left out. The warning is still in the saved output until that cell is re-run.
+
 ### New `Configuration2_EnvBuilt_30_FourScenarios.ipynb` and `Configuration3_SocialInteraction_30_FourScenarios.ipynb`: the four relocation scenarios of Configuration 1
 
 Branch: `fourscenarios-replicate`. New notebooks, as for Configuration 1 (its `_30_FourScenarios` notebook is a copy of `_30_IndependentRuns`): the `_30_IndependentRuns` notebooks of Config2 and Config3 are unchanged. Each new notebook was built from its config's `_30_IndependentRuns` notebook, so the data, calibration and coefficient cells (and their outputs) are the config's own. The rest follows `Configuration1_SocioEconomic_30_FourScenarios.ipynb` (see 2026-12-21). Both notebooks hold the outputs of a full run in Jupyter (30 replications): Config2 in about 22 min (baseline 1.4 min, scenarios 4.6 to 5.4 min each), Config3 in about 46 min (baseline 6.3 min, scenarios 8.5 to 10.6 min each); mode shares in `modeshares_cfg2_S<k>_MediumComplexity_20261222T100914.csv` and `modeshares_cfg3_S<k>_HighComplexity_20261222T104128.csv`.
