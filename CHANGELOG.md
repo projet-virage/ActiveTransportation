@@ -2,6 +2,31 @@
 
 ## 2026-12-22
 
+### `Configuration2_EnvBuilt_30_FourScenarios.ipynb`: diagnostics of the car-share drop
+
+Branch: `fourscenarios-diagnostics`. New "Diagnostics" section. It replaces the "Spatial states" section, whose scatter maps said little about the moves, and helps explain why the car share drops in the relocation scenarios.
+
+**Recording (cell 21):**
+- `commute_snapshot(model)` records each agent's car and transit travel times (NaN when the mode is not available) and the straight-line home–job distance. `summarize_snapshot` gives mean, median, quartiles and % available.
+- `run_transport_simulation(..., snapshots=list)` takes one snapshot before the first step (step 0) and one at each step, after the moves.
+- `run_replications` keeps:
+  - the summaries of every replication and step, in `commute_stats` (key "Baseline" or the scenario name);
+  - the snapshots and mode choices of the last replication, in `last_rep_snapshots` and `last_rep_mode_history`.
+- Only attributes are read, so the results do not change.
+
+**New cells:**
+- **Commute travel times:** mean car and transit times, and % of agents with each mode available, by step (mean ± sd over the replications). Then a table of mean / median / IQR / % available per scenario and step.
+- **Home–job distance:** mean by step, and histograms before vs after the moves (last replication).
+- **Mode transitions:** a Sankey drawn with matplotlib (plotly is not installed) of each agent's mode at the last step, baseline → scenario (last replication; common random numbers, so the transitions come from the moves). Then a table of the car share of the agents who moved vs the others, and their contribution to the total change.
+- **Change in home and job density:** hexagon maps (1 km) of agents after the last step minus before the moves, with a diverging scale capped at the 99th percentile of |Δ|. The DA boundaries are drawn for context.
+
+**Checked:** the notebook run as a script with 2 replications (pip and calibration cells skipped):
+- The mode shares are identical to those of the notebook before the change: baseline and the 4 scenarios.
+- Each Sankey's flows add up to the number of agents, and the net change of each map is 0.
+- All the figures were looked at.
+
+The outputs of the new cells are empty: re-run cells 21 to the end (about 25 min with 30 replications).
+
 ### New `Configuration2_EnvBuilt_30_FourScenarios.ipynb` and `Configuration3_SocialInteraction_30_FourScenarios.ipynb`: the four relocation scenarios of Configuration 1
 
 Branch: `fourscenarios-replicate`. New notebooks, as for Configuration 1 (its `_30_FourScenarios` notebook is a copy of `_30_IndependentRuns`): the `_30_IndependentRuns` notebooks of Config2 and Config3 are unchanged. Each new notebook was built from its config's `_30_IndependentRuns` notebook, so the data, calibration and coefficient cells (and their outputs) are the config's own. The rest follows `Configuration1_SocioEconomic_30_FourScenarios.ipynb` (see 2026-12-21). Both notebooks hold the outputs of a full run in Jupyter (30 replications): Config2 in about 22 min (baseline 1.4 min, scenarios 4.6 to 5.4 min each), Config3 in about 46 min (baseline 6.3 min, scenarios 8.5 to 10.6 min each); mode shares in `modeshares_cfg2_S<k>_MediumComplexity_20261222T100914.csv` and `modeshares_cfg3_S<k>_HighComplexity_20261222T104128.csv`.
