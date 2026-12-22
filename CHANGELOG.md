@@ -1,5 +1,31 @@
 # Claude's Changelog
 
+## 2026-12-22
+
+### New `Configuration2_EnvBuilt_30_FourScenarios.ipynb` and `Configuration3_SocialInteraction_30_FourScenarios.ipynb`: the four relocation scenarios of Configuration 1
+
+Branch: `fourscenarios-replicate`. New notebooks, as for Configuration 1 (its `_30_FourScenarios` notebook is a copy of `_30_IndependentRuns`): the `_30_IndependentRuns` notebooks of Config2 and Config3 are unchanged. Each new notebook was built from its config's `_30_IndependentRuns` notebook, so the data, calibration and coefficient cells (and their outputs) are the config's own. The rest follows `Configuration1_SocioEconomic_30_FourScenarios.ipynb` (see 2026-12-21). Both notebooks hold the outputs of a full run in Jupyter (30 replications): Config2 in about 22 min (baseline 1.4 min, scenarios 4.6 to 5.4 min each), Config3 in about 46 min (baseline 6.3 min, scenarios 8.5 to 10.6 min each); mode shares in `modeshares_cfg2_S<k>_MediumComplexity_20261222T100914.csv` and `modeshares_cfg3_S<k>_HighComplexity_20261222T104128.csv`.
+
+**Same as Config1:** `!pip install numba` and the progress imports (cells 1, 2); model cell 12 (Numba Dijkstra, spatial data shared by the replications in `_static_data`, homes drawn as points uniformly or by DA population, vectorized mode choice); agent cell 13 (`relocate_residence`, `relocate_workplace` with the two strategies each); the description of the scenarios (cell 20); the parameters and functions (cell 21), the baseline cell, one cell per scenario, the comparison cell (zoomed y-axis) and the spatial-states cell. There are three random streams (agent selection, home moves, workplace moves), so the scenarios use common random numbers. Mode shares are saved as `modeshares_cfg2_S<k>_MediumComplexity_...csv` and `modeshares_cfg3_S<k>_HighComplexity_...csv`.
+
+**Specific to Config2 (built environment), kept from its model:**
+- The 25 coefficients: population density (auto, transit, bike), transit stop density (transit, bike) and distance to the nearest bike lane (bike). The vectorized mode choice uses them, in the same order as `compute_mode_choice`.
+- Population density (agents within 1 km) and transit stop density (stops within 1 km) are set before activation, as before. After the moves of a step, the population density of every agent and the transit stop density of the agents who moved are updated (`relocate_agents`), as before.
+- Distance to the nearest bike lane: computed once per residential polygon in `_static_data` (same `sindex.nearest` and distance as before), and for each new home point in `relocate_residence`.
+- The "population density" home strategy draws a DA by its population (agents living in it), as in Config1. The local density variable of the mode choice is a different thing (agents within 1 km).
+- The agent states saved also hold `pop_dens`, `transit_stop_density` and `proximity_to_bikelane`.
+
+**Specific to Config3 (social interaction):** the same as Config2, plus:
+- The social network is built once when the model is built (after activation), as before, and kept after the moves. Its peers are now also stored as arrays, so `fast_peer_share` is vectorized: same shares.
+- A step is a year: moves at the start of the year, then 12 monthly mode choices. The first month of the first year uses the step-1 coefficients (without social interaction), the other months the step-2 ones (with the bike share of the peers). The choices of the last month are recorded, as before. `model_step(calibration_step)` keeps its signature, so the calibration cells are unchanged. The progress bar counts one tick per month.
+- A commute disc without any workplace gives no workplace (the old Config3 behaviour) instead of an error. With the "commute time" strategy, the agent then keeps its workplace.
+
+**Changes compared with the `_30_IndependentRuns` notebooks:** the old single relocation scenario of Config2 (new home near the workplace, workplace near the home) and of Config3 (home: any residential polygon; workplace: near the home) is replaced by the four scenarios S1 to S4. Each cell rebuilds its models from the seeds (about 2 s per model) instead of restoring a saved state.
+
+**Checked** (on the real data, cells run as a script, except the pip, Drive, model-initialization and calibration cells):
+- Old vs new model, seed 42: same agents (26 attributes: homes, workplaces, network nodes, densities, distance to bike lanes, travel times, availability, demography; and the peers in Config3), same standardization statistics. The baseline gives the same choices at every step and leaves `np.random` in the same state: Config2, 5 steps; Config3, 13 months (the first without social interaction, then 12 with it). Building a model: 27 s instead of 283 s (Config2) and 32 s instead of 257 s (Config3); the first model also builds the shared data, later ones take about 2 s.
+- Both notebooks with 2 replications: the baseline, the four scenarios, the comparison and the spatial-states cells run, and the mode-share files are written. Per replication: about 7 s (Config2) and 15 s (Config3) per scenario, so with 30 replications about 4 min (Config2) and 8 min (Config3) per scenario cell.
+
 ## 2026-12-21
 
 ### `Configuration1_SocioEconomic_30_FourScenarios.ipynb`: review of the four relocation scenarios, homes drawn as points, one cell per scenario, about 16 min instead of about 2.4 h
